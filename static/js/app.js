@@ -562,28 +562,28 @@ class CounterpartyVerification {
     }
 
     formatSanctionsData(data) {
-        let html = '<strong>Санкційні списки (EU/OFAC/UK):</strong>';
+        let html = '<strong>Sanktionslisten (EU/OFAC/UK):</strong>';
         html += '<div class="mt-2">';
 
         if (data.checked_lists) {
-            html += `<div class="mb-2"><strong>Перевірені списки:</strong> ${data.checked_lists.join(', ')}</div>`;
+            html += `<div class="mb-2"><strong>Gepruefte Listen:</strong> ${data.checked_lists.join(', ')}</div>`;
         }
 
         if (data.matches && data.matches.length > 0) {
-            html += '<div class="alert alert-danger"><strong>⚠️ Знайдені співпадіння в санкційних списках!</strong></div>';
+            html += '<div class="alert alert-danger"><strong>⚠️ Treffer in Sanktionslisten gefunden!</strong></div>';
             data.matches.forEach(match => {
                 html += '<div class="ms-3 mb-2 p-2 border-start border-danger border-3">';
-                if (match.name) html += `<div><strong>Ім'я:</strong> ${match.name}</div>`;
-                if (match.list) html += `<div><strong>Список:</strong> ${match.list}</div>`;
-                if (match.reason) html += `<div><strong>Причина:</strong> ${match.reason}</div>`;
+                if (match.name) html += `<div><strong>Name:</strong> ${match.name}</div>`;
+                if (match.list) html += `<div><strong>Liste:</strong> ${match.list}</div>`;
+                if (match.reason) html += `<div><strong>Grund:</strong> ${match.reason}</div>`;
                 html += '</div>';
             });
         } else {
-            html += '<div class="alert alert-success"><strong>✅ Співпадінь у санкційних списках не знайдено</strong></div>';
+            html += '<div class="alert alert-success"><strong>✅ Keine Treffer in Sanktionslisten gefunden</strong></div>';
         }
 
         if (data.last_updated) {
-            html += `<div class="mt-2"><small class="text-muted">Останнє оновлення: ${new Date(data.last_updated).toLocaleString()}</small></div>`;
+            html += `<div class="mt-2"><small class="text-muted">Letzte Aktualisierung: ${new Date(data.last_updated).toLocaleString()}</small></div>`;
         }
 
         html += '</div>';
