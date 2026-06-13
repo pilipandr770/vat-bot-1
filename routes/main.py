@@ -130,16 +130,26 @@ def pentesting_scanner():
 @login_required
 def verify_counterparty():
     """Process verification request."""
-    # Rate limiting
-    identifier = f"user_{current_user.id}"
-    allowed_min, info_min = rate_limiter.is_allowed(identifier, 30, 60)
+    # Rate limiting — VIES EU API allows ~5 concurrent global, keep per-user low
+    identifier = f"verify_user_{current_user.id}"
+    allowed_min, info_min = rate_limiter.is_allowed(identifier, 10, 60)
     if not allowed_min:
-        logger.warning("Rate limit exceeded for user %s", current_user.id)
+        logger.warning("Per-minute rate limit exceeded for user %s", current_user.id)
         return jsonify({
             'success': False,
-            'error': 'Zu viele Anfragen. Bitte versuchen Sie es in einigen Sekunden erneut.',
+            'error': 'Zu viele Anfragen pro Minute. Bitte warten Sie kurz.',
             'rate_limit': True,
             'retry_after': info_min['retry_after'],
+        }), 429
+
+    allowed_hour, info_hour = rate_limiter.is_allowed(identifier + "_h", 50, 3600)
+    if not allowed_hour:
+        logger.warning("Per-hour rate limit exceeded for user %s", current_user.id)
+        return jsonify({
+            'success': False,
+            'error': 'Stundenlimit erreicht (50 Prüfungen/Stunde). Bitte versuchen Sie es später erneut.',
+            'rate_limit': True,
+            'retry_after': info_hour['retry_after'],
         }), 429
 
     # Quota check

@@ -307,9 +307,10 @@ function renderTable(results) {
 
     rows.forEach(r => {
       const [statusClass, statusIcon, statusLabel] =
-        r.status === 'found'     ? ['success', 'check-circle-fill',  'Gefunden']    :
-        r.status === 'not_found' ? ['secondary','x-circle',          'Nicht gefunden'] :
-                                   ['warning',  'question-circle',   'Unbekannt'];
+        r.status === 'found'        ? ['success', 'check-circle-fill',  'Gefunden']       :
+        r.status === 'not_found'    ? ['secondary','x-circle',          'Nicht gefunden'] :
+        r.status === 'manual_check' ? ['info',    'hand-index-thumb',   'Manuell prüfen'] :
+                                      ['warning',  'question-circle',   'Unbekannt'];
 
       html += `<div class="list-group-item list-group-item-action px-2 py-2 d-flex align-items-center gap-2"
                     style="border-left:3px solid var(--bs-${statusClass})">
@@ -322,6 +323,11 @@ function renderTable(results) {
             ? `<a href="${r.url}" target="_blank" rel="noopener noreferrer"
                   class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:.75rem">
                  <i class="bi bi-box-arrow-up-right me-1"></i>Profil öffnen
+               </a>`
+            : r.status === 'manual_check'
+            ? `<a href="${r.url}" target="_blank" rel="noopener noreferrer"
+                  class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:.75rem">
+                 <i class="bi bi-box-arrow-up-right me-1"></i>Manuell prüfen
                </a>`
             : `<span class="text-muted" style="font-size:.75rem">${statusLabel}</span>`
           }

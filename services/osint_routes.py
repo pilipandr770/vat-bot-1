@@ -89,18 +89,20 @@ def scan_view(scan_id: int):
 # ── Username OSINT ────────────────────────────────────────────────────────────
 
 def _run_username_scan(task_id: str, username: str, app) -> None:
-    """Background thread: check username progressively, saving each result to Redis."""
+    """Background thread: check username, saving results to Redis."""
+    from .osint.adapters.username_adapter import (
+        PLATFORMS, MANUAL_CHECK_PLATFORMS, _check_one, _set_cached
+    )
     from concurrent.futures import ThreadPoolExecutor, as_completed
-    from .osint.adapters.username_adapter import PLATFORMS, _check_one
 
     with app.app_context():
         task = _load_task(task_id) or {}
         task["status"] = "running"
-        task["total"] = len(PLATFORMS)
+        task["total"] = len(PLATFORMS) + len(MANUAL_CHECK_PLATFORMS)
         _save_task(task_id, task)
 
         try:
-            with ThreadPoolExecutor(max_workers=15) as pool:
+            with ThreadPoolExecutor(max_workers=12) as pool:
                 futures = {pool.submit(_check_one, username, p): p for p in PLATFORMS}
                 for future in as_completed(futures):
                     try:
@@ -117,12 +119,22 @@ def _run_username_scan(task_id: str, username: str, app) -> None:
                     task["checked"] = len(task["results"])
                     _save_task(task_id, task)
 
-            order = {"found": 0, "not_found": 1, "unknown": 2}
+            for p in MANUAL_CHECK_PLATFORMS:
+                task["results"].append({
+                    "platform": p["name"],
+                    "category": p["category"],
+                    "url": p["url"].format(username=username),
+                    "status": "manual_check",
+                })
+
+            order = {"found": 0, "not_found": 1, "unknown": 2, "manual_check": 3}
             task["results"].sort(
                 key=lambda r: (order.get(r["status"], 9), r["category"], r["platform"])
             )
             task["status"] = "done"
             _save_task(task_id, task)
+            # Also populate the 24h username cache so repeat scans are instant
+            _set_cached(username, task["results"])
         except Exception as exc:
             task["status"] = "failed"
             task["error"] = str(exc)
@@ -183,11 +195,13 @@ def username_scan_result(task_id: str):
 
     if task["status"] == "done":
         found = [r for r in task["results"] if r["status"] == "found"]
+        manual = [r for r in task["results"] if r["status"] == "manual_check"]
         return jsonify({
             "status": "done",
             "username": task["username"],
             "results": task["results"],
             "found_count": len(found),
+            "manual_count": len(manual),
             "total": len(task["results"]),
         }), 200
 
